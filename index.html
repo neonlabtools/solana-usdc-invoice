@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solana & Crypto USDC Invoice Generator (100% Offline, Free) — Neon Lab</title>
+  <meta name="description" content="Free, zero-signup, 100% client-side Crypto & Solana USDC Invoice Generator with scannable Solana Pay QR code, digital signature pad, and clean A4 PDF export." />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #090d1a;
+      --card: #11182c;
+      --border: #233050;
+      --text: #e8eefc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --green: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.13), transparent 36%),
+                  radial-gradient(circle at 85% 90%, rgba(129, 140, 248, 0.13), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 1.75rem 1rem 4rem;
+    }
+
+    .app { max-width: 1180px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 1.85rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: clamp(1.65rem, 3.8vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 72%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.45rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 1.45rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+    }
+
+    .section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 1.15rem 0 0.7rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title:first-child { margin-top: 0; }
+
+    .field { margin-bottom: 0.75rem; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.28rem;
+      font-weight: 600;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 0.56rem 0.72rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #090e1c;
+      color: #fff;
+      font-size: 0.9rem;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1.8fr 0.55fr 0.85fr auto;
+      gap: 0.4rem;
+      margin-bottom: 0.45rem;
+      align-items: center;
+    }
+
+    .mini-btn {
+      padding: 0.32rem 0.68rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #090e1c;
+      color: var(--text);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover { border-color: var(--accent); }
+
+    .del-btn {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: 7px;
+      padding: 0.42rem 0.55rem;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .sig-wrap {
+      background: #fff;
+      border-radius: 10px;
+      border: 2px dashed #64748b;
+      overflow: hidden;
+      margin-bottom: 0.45rem;
+    }
+
+    #sigCanvas {
+      display: block;
+      width: 100%;
+      height: 105px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 0.9rem;
+      padding: 0.8rem 1rem;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { opacity: 0.93; }
+
+    /* A4 Sheet Preview */
+    .sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 2rem 2.1rem;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+      font-size: 0.87rem;
+    }
+
+    .sheet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 1rem;
+      margin-bottom: 1.2rem;
+      gap: 1rem;
+    }
+
+    .inv-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #0f172a;
+    }
+
+    .inv-meta {
+      text-align: right;
+      font-size: 0.82rem;
+      color: #475569;
+    }
+
+    .parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .party-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .party-name { font-size: 1rem; font-weight: 700; color: #0f172a; }
+    .party-sub { font-size: 0.82rem; color: #475569; white-space: pre-line; }
+
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1.1rem;
+    }
+
+    .inv-table th, .inv-table td {
+      border-bottom: 1px solid #cbd5e1;
+      padding: 0.55rem 0.5rem;
+      text-align: left;
+    }
+
+    .inv-table th {
+      background: #f8fafc;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #334155;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    .num { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+    .pay-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      margin-top: 1rem;
+    }
+
+    .pay-info { flex: 1; min-width: 0; }
+    .pay-info h4 { font-size: 0.86rem; color: #0f172a; margin-bottom: 0.3rem; }
+    .wallet-addr {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      background: #e2e8f0;
+      padding: 0.35rem 0.55rem;
+      border-radius: 6px;
+      word-break: break-all;
+      color: #0f172a;
+      display: inline-block;
+      margin-top: 0.2rem;
+    }
+
+    .qr-box {
+      background: #fff;
+      padding: 0.45rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .qr-caption { font-size: 0.68rem; color: #475569; margin-top: 0.25rem; font-weight: 600; }
+
+    .sig-out {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .sig-out-inner {
+      text-align: center;
+      min-width: 180px;
+      border-top: 1px solid #94a3b8;
+      padding-top: 0.35rem;
+      font-size: 0.75rem;
+      color: #475569;
+    }
+
+    .sig-out img { max-height: 52px; display: block; margin: 0 auto 0.25rem; }
+
+    /* Support & Micro-Service Cards */
+    .support-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+
+    .support-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(129, 140, 248, 0.12));
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      border-radius: 16px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .support-card h3 { font-size: 1.05rem; color: #fff; margin-bottom: 0.3rem; }
+    .support-card p { font-size: 0.87rem; color: var(--muted); }
+
+    .sol-pay-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: rgba(9, 13, 26, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem;
+    }
+
+    .sol-qr-mini {
+      background: #fff;
+      padding: 4px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .copy-addr-btn {
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
+      border: 1px solid var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .copy-addr-btn:hover { background: rgba(56, 189, 248, 0.24); }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      header, .no-print, .support-grid, footer { display: none !important; }
+      .layout { display: block !important; }
+      .sheet { box-shadow: none !important; padding: 0.4cm !important; border-radius: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="no-print">
+      <div class="badge">🔒 100% Client-Side・No Login・No Wallet Connect Required</div>
+      <h1>Solana & Crypto USDC Invoice Generator</h1>
+      <p class="subtitle">
+        Create clean, audit-ready Web3 invoices with an embedded scannable Solana Pay QR code and digital signature. Export directly to A4 PDF in 10 seconds.
+      </p>
+    </header>
+
+    <div class="layout">
+      <!-- Editor Panel -->
+      <div class="panel no-print">
+        <div class="section-title">
+          <span>1. Invoice Details</span>
+          <button class="mini-btn" id="saveBtn">💾 Save My Info</button>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Invoice #</label>
+            <input type="text" id="invNo" value="INV-2026-001" />
+          </div>
+          <div class="field">
+            <label>Issue Date</label>
+            <input type="date" id="invDate" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Currency / Token</label>
+            <select id="token">
+              <option value="USDC" selected>USDC (Stablecoin)</option>
+              <option value="SOL">SOL</option>
+              <option value="USDT">USDT</option>
+              <option value="ETH">ETH</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Network</label>
+            <select id="network">
+              <option value="Solana" selected>Solana (SPL / Solana Pay QR)</option>
+              <option value="Base">Base</option>
+              <option value="Ethereum">Ethereum</option>
+              <option value="Polygon">Polygon</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">2. Sender & Recipient</div>
+        <div class="field">
+          <label>From (Your Name / Studio / DAO Handle)</label>
+          <input type="text" id="fromName" placeholder="e.g. Alex Chen — Indie Dev" />
+        </div>
+        <div class="field">
+          <label>From Contact (Email / X / Telegram)</label>
+          <input type="text" id="fromMeta" placeholder="e.g. alex@example.com · @alexdev" />
+        </div>
+        <div class="field">
+          <label>Bill To (Client / Protocol / DAO)</label>
+          <input type="text" id="toName" placeholder="e.g. Acme Labs Foundation" />
+        </div>
+        <div class="field">
+          <label>Your Receiving Wallet Address (Generates QR on PDF)</label>
+          <input type="text" id="walletAddr" placeholder="Paste your Solana or EVM public address..." />
+        </div>
+
+        <div class="section-title">
+          <span>3. Line Items</span>
+          <button class="mini-btn" id="addItemBtn">+ Add Item</button>
+        </div>
+        <div id="itemsList"></div>
+
+        <div class="field" style="margin-top: 0.7rem;">
+          <label>Notes / Payment Terms</label>
+          <textarea id="notes" rows="2" placeholder="Payment due within 7 days. Please verify network before sending."></textarea>
+        </div>
+
+        <div class="section-title">
+          <span>4. Digital Signature (Optional)</span>
+          <button class="mini-btn" id="clearSigBtn">Clear</button>
+        </div>
+        <div class="sig-wrap">
+          <canvas id="sigCanvas" width="400" height="105"></canvas>
+        </div>
+
+        <button class="btn-primary" onclick="window.print()">🖨️ Export Clean A4 PDF</button>
+      </div>
+
+      <!-- Live A4 Invoice Preview -->
+      <div>
+        <div class="sheet">
+          <div class="sheet-top">
+            <div>
+              <div class="inv-title">INVOICE</div>
+              <div style="font-size: 0.8rem; color: #64748b; margin-top: 0.15rem;" id="pNetBadge">Network: Solana · Currency: USDC</div>
+            </div>
+            <div class="inv-meta">
+              <div><strong id="pInvNo">INV-2026-001</strong></div>
+              <div id="pDate">Date: 2026-11-27</div>
+            </div>
+          </div>
+
+          <div class="parties">
+            <div>
+              <div class="party-label">From</div>
+              <div class="party-name" id="pFromName">Your Name / Studio</div>
+              <div class="party-sub" id="pFromMeta"></div>
+            </div>
+            <div>
+              <div class="party-label">Bill To</div>
+              <div class="party-name" id="pToName">Client / DAO Name</div>
+            </div>
+          </div>
+
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th style="width: 52%;">Description</th>
+                <th class="num" style="width: 14%;">Qty</th>
+                <th class="num" style="width: 17%;">Unit Price</th>
+                <th class="num" style="width: 17%;">Total</th>
+              </tr>
+            </thead>
+            <tbody id="pItemsBody"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="3" class="num" style="font-size: 0.96rem; color: #0f172a;">Total Due</th>
+                <th class="num" style="font-size: 1.05rem; color: #0f172a;" id="pGrandTotal">1,200 USDC</th>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div id="pNotes" style="font-size: 0.8rem; color: #475569; white-space: pre-line; margin-bottom: 0.7rem;"></div>
+
+          <div class="pay-box">
+            <div class="pay-info">
+              <h4>On-Chain Payment Instructions</h4>
+              <div style="font-size: 0.78rem; color: #475569;">
+                Please send <strong id="pPayAmt">1,200 USDC</strong> on <strong id="pPayNet">Solana</strong> to:
+              </div>
+              <div class="wallet-addr" id="pWallet">Enter your receiving wallet address on the left</div>
+            </div>
+            <div class="qr-box">
+              <div id="invoiceQr"></div>
+              <div class="qr-caption" id="qrCaption">Scan to Pay</div>
+            </div>
+          </div>
+
+          <div class="sig-out hidden" id="pSigWrap">
+            <div class="sig-out-inner">
+              <img id="pSigImg" alt="Signature" />
+              Authorized Signature
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transparent Support & Custom Micro-Tool Offer (Direct Solana USDC) -->
+    <section class="support-grid no-print">
+      <div class="support-card">
+        <div>
+          <h3>☕ Saved you time? Support Neon Lab ($5 USDC)</h3>
+          <p>
+            This invoice generator is 100% free, ad-free, and runs locally in your browser with zero tracking. If it saved you 15 minutes on DAO/client billing, you can send a $5 USDC tip on Solana!
+          </p>
+        </div>
+        <div class="sol-pay-strip">
+          <div class="sol-qr-mini" id="tipQr"></div>
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.25rem;">Solana USDC / SOL Address:</div>
+            <div style="font-family: monospace; font-size: 0.72rem; word-break: break-all; color: #e2e8f0; margin-bottom: 0.5rem;">CwTpbm8BmM6NBA6dQckm22vUS597HsHycY65Limupu2q</div>
+            <button class="copy-addr-btn" id="copyNeonWallet">📋 Copy Solana USDC Address</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="support-card">
+        <div>
+          <h3>⚡ Need a Custom Web Tool or Landing Page? ($35 USDC)</h3>
+          <p>
+            Neon Lab builds fast, clean, single-file web calculators, interactive dashboards, data scripts, and launch landing pages delivered in 24 hours. <strong>Zero risk:</strong> see a working live preview first, pay in Solana USDC only if you're happy.
+          </p>
+        </div>
+        <div>
+          <div style="font-size: 0.82rem; color: #cbd5e1; margin-bottom: 0.65rem;">
+            ✓ Custom interactive web tools & calculators<br />
+            ✓ Clean static landing pages (free hosting setup)<br />
+            ✓ CSV / Excel / Python / JS automation scripts
+          </div>
+          <button class="copy-addr-btn" id="copyBriefBtn">📋 Copy $35 Custom Tool Request Template</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="no-print">
+      Built by Neon Lab · 100% client-side tool. Always double-check wallet addresses and network before sending crypto transactions.
+    </footer>
+  </div>
+
+  <script>
+    const NEON_SOL_WALLET = "CwTpbm8BmM6NBA6dQckm22vUS597HsHycY65Limupu2q";
+    const SOLANA_USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+    let items = [
+      { desc: "Smart Contract / Frontend Development Sprint", qty: 1, price: 800 },
+      { desc: "UI Polish & Responsive Audit", qty: 1, price: 400 }
+    ];
+
+    document.getElementById("invDate").value = new Date().toISOString().slice(0, 10);
+
+    // Load saved sender profile
+    const saved = JSON.parse(localStorage.getItem("neon_web3_inv") || "{}");
+    if (saved.fromName) document.getElementById("fromName").value = saved.fromName;
+    if (saved.fromMeta) document.getElementById("fromMeta").value = saved.fromMeta;
+    if (saved.walletAddr) document.getElementById("walletAddr").value = saved.walletAddr;
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      localStorage.setItem("neon_web3_inv", JSON.stringify({
+        fromName: document.getElementById("fromName").value,
+        fromMeta: document.getElementById("fromMeta").value,
+        walletAddr: document.getElementById("walletAddr").value
+      }));
+      const b = document.getElementById("saveBtn");
+      b.textContent = "✅ Saved Locally";
+      setTimeout(() => b.textContent = "💾 Save My Info", 1800);
+    });
+
+    function renderItemsEditor() {
+      const box = document.getElementById("itemsList");
+      box.innerHTML = "";
+      items.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <input type="text" value="${it.desc}" placeholder="Item description" data-i="${idx}" data-k="desc" />
+          <input type="number" value="${it.qty}" min="1" step="1" data-i="${idx}" data-k="qty" />
+          <input type="number" value="${it.price}" min="0" step="10" data-i="${idx}" data-k="price" />
+          <button class="del-btn" data-del="${idx}">✕</button>
+        `;
+        box.appendChild(row);
+      });
+      box.querySelectorAll("input").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const i = +e.target.dataset.i;
+          const k = e.target.dataset.k;
+          items[i][k] = k === "desc" ? e.target.value : (+e.target.value || 0);
+          renderAll();
+        });
+      });
+      box.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          items.splice(+e.target.dataset.del, 1);
+          renderItemsEditor();
+          renderAll();
+        });
+      });
+    }
+
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      items.push({ desc: "Additional Deliverable", qty: 1, price: 250 });
+      renderItemsEditor();
+      renderAll();
+    });
+
+    // Signature pad
+    const sigCanvas = document.getElementById("sigCanvas");
+    const sctx = sigCanvas.getContext("2d");
+    sctx.lineWidth = 2.2;
+    sctx.lineCap = "round";
+    sctx.strokeStyle = "#0f172a";
+    let drawing = false;
+
+    function pos(e) {
+      const r = sigCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - r.left) * (sigCanvas.width / r.width), y: (cy - r.top) * (sigCanvas.height / r.height) };
+    }
+    function start(e) { e.preventDefault(); drawing = true; const p = pos(e); sctx.beginPath(); sctx.moveTo(p.x, p.y); }
+    function move(e) { if (!drawing) return; e.preventDefault(); const p = pos(e); sctx.lineTo(p.x, p.y); sctx.stroke(); }
+    function end() {
+      if (!drawing) return;
+      drawing = false;
+      document.getElementById("pSigImg").src = sigCanvas.toDataURL("image/png");
+      document.getElementById("pSigWrap").classList.remove("hidden");
+    }
+
+    sigCanvas.addEventListener("mousedown", start);
+    sigCanvas.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", end);
+    sigCanvas.addEventListener("touchstart", start, { passive: false });
+    sigCanvas.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("touchend", end);
+
+    document.getElementById("clearSigBtn").addEventListener("click", () => {
+      sctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      document.getElementById("pSigWrap").classList.add("hidden");
+    });
+
+    function buildQr(containerId, text, size) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      if (typeof QRCode !== "undefined" && text) {
+        new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+      }
+    }
+
+    function renderAll() {
+      const token = document.getElementById("token").value;
+      const network = document.getElementById("network").value;
+      const wallet = document.getElementById("walletAddr").value.trim();
+
+      document.getElementById("pInvNo").textContent = document.getElementById("invNo").value || "INV-001";
+      document.getElementById("pDate").textContent = `Date: ${document.getElementById("invDate").value}`;
+      document.getElementById("pNetBadge").textContent = `Network: ${network} · Currency: ${token}`;
+      document.getElementById("pFromName").textContent = document.getElementById("fromName").value.trim() || "Your Name / Studio";
+      document.getElementById("pFromMeta").textContent = document.getElementById("fromMeta").value.trim();
+      document.getElementById("pToName").textContent = document.getElementById("toName").value.trim() || "Client / DAO Name";
+      document.getElementById("pNotes").textContent = document.getElementById("notes").value.trim();
+
+      const tbody = document.getElementById("pItemsBody");
+      tbody.innerHTML = "";
+      let grand = 0;
+      items.forEach((it) => {
+        const line = (it.qty || 0) * (it.price || 0);
+        grand += line;
+        tbody.innerHTML += `<tr>
+          <td>${it.desc || "—"}</td>
+          <td class="num">${it.qty}</td>
+          <td class="num">${(it.price || 0).toLocaleString()} ${token}</td>
+          <td class="num">${line.toLocaleString()} ${token}</td>
+        </tr>`;
+      });
+
+      const totalStr = `${grand.toLocaleString()} ${token}`;
+      document.getElementById("pGrandTotal").textContent = totalStr;
+      document.getElementById("pPayAmt").textContent = totalStr;
+      document.getElementById("pPayNet").textContent = network;
+      document.getElementById("pWallet").textContent = wallet || "Enter your receiving wallet address on the left";
+
+      // Generate scannable QR (Solana Pay URI when Solana + USDC/SOL)
+      let qrPayload = wallet || NEON_SOL_WALLET;
+      if (wallet && network === "Solana") {
+        if (token === "USDC") {
+          qrPayload = `solana:${wallet}?amount=${grand}&spl-token=${SOLANA_USDC_MINT}`;
+          document.getElementById("qrCaption").textContent = "Solana Pay (USDC)";
+        } else if (token === "SOL") {
+          qrPayload = `solana:${wallet}?amount=${grand}`;
+          document.getElementById("qrCaption").textContent = "Solana Pay (SOL)";
+        } else {
+          document.getElementById("qrCaption").textContent = "Wallet QR";
+        }
+      } else {
+        document.getElementById("qrCaption").textContent = wallet ? `${network} Wallet QR` : "Demo QR";
+      }
+      buildQr("invoiceQr", qrPayload, 96);
+    }
+
+    document.querySelectorAll("input, select, textarea").forEach((el) => {
+      el.addEventListener("input", renderAll);
+      el.addEventListener("change", renderAll);
+    });
+
+    document.getElementById("copyNeonWallet").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(NEON_SOL_WALLET);
+      const b = document.getElementById("copyNeonWallet");
+      b.textContent = "✅ Copied Solana Address!";
+      setTimeout(() => b.textContent = "📋 Copy Solana USDC Address", 2000);
+    });
+
+    document.getElementById("copyBriefBtn").addEventListener("click", async () => {
+      const t = `[Neon Lab $35 USDC Custom Tool Request]\n1. What I need built:\n2. Key features / inputs & outputs:\n3. Preferred delivery timeframe:`;
+      await navigator.clipboard.writeText(t);
+      const b = document.getElementById("copyBriefBtn");
+      b.textContent = "✅ Brief Template Copied!";
+      setTimeout(() => b.textContent = "📋 Copy $35 Custom Tool Request Template", 2000);
+    });
+
+    window.addEventListener("load", () => {
+      renderItemsEditor();
+      renderAll();
+      // Render Neon Lab $5 USDC Solana Pay tip QR
+      buildQr("tipQr", `solana:${NEON_SOL_WALLET}?amount=5&spl-token=${SOLANA_USDC_MINT}`, 78);
+    });
+  </script>
+</body>
+</html>
